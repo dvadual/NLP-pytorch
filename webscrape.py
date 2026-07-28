@@ -25,7 +25,9 @@ def pageparsing(url):
         next_page ='https://awoiaf.westeros.org'+ first_a.get('href')
         character_list.extend(pageparsing(next_page))
     return character_list
+regions=[]
 def categoryparse(url):
+    global regions
     page = requests.get(url,headers=headers)
     print(page.status_code)
     soup = BeautifulSoup(page.text,'html.parser')
@@ -34,12 +36,21 @@ def categoryparse(url):
     for item in category_list_items:
         if "C" in item.find_all('span')[-1].contents[0]:
             category_page = 'https://awoiaf.westeros.org' + item.find('a').get('href')
+            if regions and regions[-1][0]== "P":
+                regions.pop()
+            regions.append(item.find('a').contents[0])
             categoryparse(category_page)
         else:
-            region = item.find('a').contents[0]
+            if regions and regions[-1][0]== "P":
+                regions.pop()
+            regions.append("P"+item.find('a').contents[0])
             category_page = 'https://awoiaf.westeros.org' + item.find('a').get('href')
             names = pageparsing(category_page)
-            f.writerow([region,names])
+            f.writerow([regions,names])
+        if url == 'https://awoiaf.westeros.org/index.php/Category:Characters_by_region':
+            regions = []
+
+
 
 categoryparse(url)
 
